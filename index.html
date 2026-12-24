@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Terizla</title>
+<style>
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: #d8f3dc url('img/fon.gif') center/cover no-repeat fixed;
+    color: #1b4332;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 15px;
+    min-height: 100vh;
+    user-select: none;
+    touch-action: manipulation;
+}
+.menu-toggle {
+    position: fixed;
+    top: 15px;
+    left: 15px;
+    background: rgba(255, 255, 255, 0.95);
+    color: #1b4332;
+    border: 2px solid #1b4332;
+    border-radius: 12px;
+    padding: 10px 14px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    z-index: 100;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 295px;
+    max-width: 85vw;
+    height: 100vh;
+    background: rgba(255, 255, 255, 0.97);
+    border-right: 3px solid #1b4332;
+    padding: 70px 15px 25px;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+    z-index: 90;
+    box-shadow: 4px 0 15px rgba(0, 0, 0, 0.2);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+}
+.sidebar.open {
+    transform: translateX(0);
+}
+.tab-buttons {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+.tab-btn {
+    flex: 1;
+    padding: 10px 6px;
+    background: #e9f5ec;
+    color: #1b4332;
+    border: 2px solid #1b4332;
+    border-radius: 10px;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+}
+.tab-btn.active {
+    background: #1b4332;
+    color: #ffffff;
+}
+.tab-content {
+    display: none;
+    flex-direction: column;
+    gap: 10px;
+}
+.tab-content.active {
+    display: flex;
+}
+.upgrade-btn {
+    background: #ffffff;
+    color: #1b4332;
+    border: 2px solid #1b4332;
+    border-radius: 12px;
+    padding: 12px 14px;
+    width: 100%;
+    cursor: pointer;
+    text-align: left;
+    font-size: 14px;
+}
+.upgrade-btn:hover:not(:disabled) {
+    background: #d8f3dc;
+}
+.upgrade-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+.upgrade-btn.purchased {
+    background: #b7e4c7;
+    opacity: 1;
+}
+.sidebar-footer {
+    margin-top: auto;
+    padding-top: 15px;
+    border-top: 2px solid #b7e4c7;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.action-btn {
+    background: #e9f5ec;
+    color: #1b4332;
+    border: 2px solid #1b4332;
+    border-radius: 12px;
+    padding: 12px;
+    width: 100%;
+    font-weight: bold;
+    font-size: 14px;
+    cursor: pointer;
+    text-align: center;
+}
+.action-btn:hover {
+    background: #b7e4c7;
+}
+.stats {
+    text-align: center;
+    background: rgba(255, 255, 255, 0.92);
+    border: 2px solid #1b4332;
+    padding: 14px 25px;
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    margin: 50px 0 15px;
+    width: 100%;
+    max-width: 360px;
+}
+.score {
+    font-size: 32px;
+    font-weight: bold;
+    color: #1b4332;
+}
+.per-sec {
+    font-size: 15px;
+    color: #2d6a4f;
+    margin-top: 5px;
+    font-weight: 600;
+}
+/* Увеличенный чупа-чупс на половину свободного места */
+.game-area {
+    position: relative;
+    width: min(82vw, 390px);
+    height: min(82vw, 390px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 10px 0 20px;
+    cursor: pointer;
+}
+#chupa-img {
+    width: 92%;
+    height: 92%;
+    object-fit: contain;
+    transition: transform 0.08s;
+    pointer-events: none;
+}
+.game-area:active #chupa-img {
+    transform: scale(0.93);
+}
+#tongue-gif {
+    position: absolute;
+    width: 52%;
+    height: 52%;
+    object-fit: contain;
+    bottom: 8%;
+    display: none;
+    pointer-events: none;
+    z-index: 2;
+}
+#tongue-gif.side-left {
+    left: 4%;
+    transform: scaleX(1);
+}
+#tongue-gif.side-right {
+    right: 4%;
+    transform: scaleX(-1);
+}
+/* Кнопка финала под чупа-чупсом */
+.end-game-btn {
+    background: rgba(255, 255, 255, 0.95);
+    color: #1b4332;
+    border: 3px solid #1b4332;
+    border-radius: 14px;
+    padding: 14px 24px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    width: 100%;
+    max-width: 340px;
+}
+.end-game-btn:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+.end-game-btn:hover:not(:disabled) {
+    background: #b7e4c7;
+}
+/* Полноэкранный показ картинок */
+.fullscreen-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: #000000;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 999;
+    cursor: pointer;
+}
+.fullscreen-overlay img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+.close-overlay-hint {
+    position: fixed;
+    top: 15px;
+    right: 15px;
+    background: rgba(255, 255, 255, 0.9);
+    color: #1b4332;
+    border: 2px solid #1b4332;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-weight: bold;
+    font-size: 14px;
+    z-index: 1000;
+}
+</style>
+</head>
+<body>
+
+<button class="menu-toggle" onclick="toggleSidebar()">☰ Меню</button>
+
+<div class="sidebar" id="sidebar">
+    <div class="tab-buttons">
+        <button class="tab-btn active" id="tab-btn-upgrade" onclick="switchTab('upgrade')">Прокачать</button>
+        <button class="tab-btn" id="tab-btn-heroes" onclick="switchTab('heroes')">Герои</button>
+    </div>
+
+    <div class="tab-content active" id="tab-upgrade">
+        <button class="upgrade-btn" id="btn-click" onclick="buyClickUpgrade()">
+            <strong>Прокачка языка</strong> (+1 за клик)<br>
+            <small>Цена: <span id="cost-click">15</span> сыра</small>
+        </button>
+    </div>
+
+    <div class="tab-content" id="tab-heroes"></div>
+
+    <div class="sidebar-footer">
+        <button class="action-btn" onclick="triggerVivod()">Вывод сыра</button>
+        <button class="action-btn" onclick="triggerReset()">Сбросить прогресс</button>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="score">Сыр: <span id="coins">0</span></div>
+    <div class="per-sec">В секунду: <span id="cps">0</span> | За клик: <span id="cpc">1</span></div>
+</div>
+
+<div class="game-area" id="click-zone">
+    <img id="chupa-img" src="img/terizla.png" alt="Terizla">
+    <img id="tongue-gif" src="" alt="Язык">
+</div>
+
+<button class="end-game-btn" id="btn-end-game" onclick="triggerEndGame()">
+    Закончить игру (1 000 000 сыра)
+</button>
+
+<div class="fullscreen-overlay" id="overlay" onclick="closeOverlay()">
+    <div class="close-overlay-hint">✕ Закрыть</div>
+    <img id="overlay-img" src="" alt="">
+</div>
+
+<script>
+const heroesList = [
+    { id: 'dori', name: 'Дори', cost: -1, cps: 0 },
+    { id: 'floryn', name: 'Флорин', cost: 50, cps: 2 },
+    { id: 'layla', name: 'Лейла', cost: 300, cps: 10 },
+    { id: 'franco', name: 'Франко', cost: 2000, cps: 45 },
+    { id: 'fredrinn', name: 'Фредрин', cost: 15000, cps: 250 },
+    { id: 'argus', name: 'Аргус', cost: 666666, cps: 4500 },
+    { id: 'benedetta', name: 'Бенедетта', cost: 740000, cps: 6500 },
+    { id: 'alice', name: 'Алиса', cost: 820000, cps: 9000 },
+    { id: 'lancelot', name: 'Ланселот', cost: 900000, cps: 14000 }
+];
+
+let gameData = {
+    coins: 0,
+    coinsPerClick: 1,
+    coinsPerSec: 0,
+    clickUpgradeCost: 15,
+    boughtHeroes: {}
+};
+
+let lickTimer = null;
+let bgMusic = new Audio('sounds/breakcore.mp3');
+bgMusic.loop = true;
+bgMusic.volume = 0.4;
+let bgMusicStarted = false;
+let activeEventSound = null;
+let pendingReset = false;
+
+function startBgMusic() {
+    if (!bgMusicStarted) {
+        bgMusic.play().then(() => {
+            bgMusicStarted = true;
+        }).catch(() => {});
+    }
+}
+
+document.addEventListener('click', startBgMusic);
+
+function loadGame() {
+    const saved = localStorage.getItem('terizlaCheeseSaveV2');
+    if (saved) {
+        gameData = Object.assign(gameData, JSON.parse(saved));
+    }
+    renderHeroes();
+    updateUI();
+}
+
+function saveGame() {
+    localStorage.setItem('terizlaCheeseSaveV2', JSON.stringify(gameData));
+}
+
+function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+}
+
+function switchTab(tabName) {
+    document.getElementById('tab-btn-upgrade').classList.remove('active');
+    document.getElementById('tab-btn-heroes').classList.remove('active');
+    document.getElementById('tab-upgrade').classList.remove('active');
+    document.getElementById('tab-heroes').classList.remove('active');
+
+    document.getElementById('tab-btn-' + tabName).classList.add('active');
+    document.getElementById('tab-' + tabName).classList.add('active');
+}
+
+function renderHeroes() {
+    const container = document.getElementById('tab-heroes');
+    container.innerHTML = '';
+    heroesList.forEach(hero => {
+        const btn = document.createElement('button');
+        btn.className = 'upgrade-btn';
+        btn.id = 'hero-' + hero.id;
+        btn.onclick = () => buyHero(hero.id);
+        btn.innerHTML = `<strong>${hero.name}</strong> (+${hero.cps} в секунду)<br><small id="status-${hero.id}">Цена: ${hero.cost} сыра</small>`;
+        container.appendChild(btn);
+    });
+}
+
+function buyHero(id) {
+    const hero = heroesList.find(h => h.id === id);
+    if (!hero || gameData.boughtHeroes[id]) return;
+
+    if (gameData.coins >= hero.cost) {
+        gameData.coins -= hero.cost;
+        gameData.coinsPerSec += hero.cps;
+        gameData.boughtHeroes[id] = true;
+        saveGame();
+        updateUI();
+    }
+}
+
+function buyClickUpgrade() {
+    if (gameData.coins >= gameData.clickUpgradeCost) {
+        gameData.coins -= gameData.clickUpgradeCost;
+        gameData.coinsPerClick += 1;
+        gameData.clickUpgradeCost = Math.round(gameData.clickUpgradeCost * 1.5);
+        saveGame();
+        updateUI();
+    }
+}
+
+
+function playLickSound() {
+    new Audio('sounds/lick.mp4').play().catch(() => {});
+}
+
+function triggerLickAnimation(isLeftSide) {
+    const tongue = document.getElementById('tongue-gif');
+    tongue.classList.remove('side-left', 'side-right');
+    tongue.classList.add(isLeftSide ? 'side-left' : 'side-right');
+
+    tongue.src = 'img/lickleft.gif?t=' + Date.now();
+    tongue.style.display = 'block';
+
+    clearTimeout(lickTimer);
+    lickTimer = setTimeout(() => {
+        tongue.style.display = 'none';
+    }, 500);
+}
+
+document.getElementById('click-zone').addEventListener('click', (event) => {
+    const rect = document.getElementById('click-zone').getBoundingClientRect();
+    const isLeftSide = (event.clientX - rect.left) < (rect.width / 2);
+
+    gameData.coins += gameData.coinsPerClick;
+    playLickSound();
+    triggerLickAnimation(isLeftSide);
+    saveGame();
+    updateUI();
+});
+
+function showFullScreenEvent(imgPath, soundPath, isReset) {
+    if (activeEventSound) {
+        activeEventSound.pause();
+        activeEventSound.currentTime = 0;
+    }
+    bgMusic.pause();
+
+    activeEventSound = new Audio(soundPath);
+    activeEventSound.play().catch(() => {});
+
+    document.getElementById('overlay-img').src = imgPath;
+    document.getElementById('overlay').style.display = 'flex';
+    pendingReset = isReset;
+}
+
+function closeOverlay() {
+    document.getElementById('overlay').style.display = 'none';
+    if (activeEventSound) {
+        activeEventSound.pause();
+        activeEventSound.currentTime = 0;
+    }
+    if (pendingReset) {
+        localStorage.removeItem('terizlaCheeseSaveV2');
+        location.reload();
+        return;
+    }
+    if (bgMusicStarted) {
+        bgMusic.play().catch(() => {});
+    }
+}
+
+function triggerEndGame() {
+    if (gameData.coins >= 1000000) {
+        gameData.coins -= 1000000;
+        saveGame();
+        updateUI();
+        showFullScreenEvent('img/end.jpg', 'sounds/end.mp3', false);
+    }
+}
+
+function triggerVivod() {
+    document.getElementById('sidebar').classList.remove('open');
+    showFullScreenEvent('img/vivod.jpg', 'sounds/vivod.mp3', false);
+}
+
+function triggerReset() {
+    document.getElementById('sidebar').classList.remove('open');
+    showFullScreenEvent('img/reset.jpg', 'sounds/reset.mp3', true);
+}
+
+setInterval(() => {
+    if (gameData.coinsPerSec > 0) {
+        gameData.coins += gameData.coinsPerSec;
+        saveGame();
+        updateUI();
+    }
+}, 1000);
+
+function updateUI() {
+    document.getElementById('coins').innerText = gameData.coins;
+    document.getElementById('cpc').innerText = gameData.coinsPerClick;
+    document.getElementById('cps').innerText = gameData.coinsPerSec;
+    document.getElementById('cost-click').innerText = gameData.clickUpgradeCost;
+    document.getElementById('btn-click').disabled = gameData.coins < gameData.clickUpgradeCost;
+    document.getElementById('btn-end-game').disabled = gameData.coins < 1000000;
+
+    heroesList.forEach(hero => {
+        const btn = document.getElementById('hero-' + hero.id);
+        const status = document.getElementById('status-' + hero.id);
+        if (gameData.boughtHeroes[hero.id]) {
+            btn.disabled = true;
+            btn.classList.add('purchased');
+            status.innerText = 'Куплено';
+        } else {
+            btn.disabled = gameData.coins < hero.cost;
+        }
+    });
+}
+
+loadGame();
+</script>
+</body>
+</html>
+
